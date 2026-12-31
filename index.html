@@ -147,6 +147,7 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 .slide p.t.li::before{content:"";position:absolute;left:.15em;top:.78em;width:.36em;height:.36em;border-radius:50%;background:var(--lc)}
 .slide p.t.li+p.t:not(.li){margin-top:1.15em}
 .slide p.t.use{margin-top:1.5em;padding:.95em 1.05em;border-radius:14px;background:color-mix(in srgb,var(--lc) 10%,var(--surface));line-height:1.7}
+.slide p.t.use .s:first-child{font-weight:600}
 .slide p.t.note{margin-top:1.2em;font-size:.8em;line-height:1.6;color:var(--muted)}
 .slide p.t.study{border-top:1px solid var(--rule);padding-top:1.05em;margin:1.6em 0 .4em;overflow-wrap:anywhere}
 .study strong{display:block;color:var(--lc);font-size:.8em;margin-bottom:.4em;font-weight:750}
@@ -7646,7 +7647,7 @@ document.addEventListener('keydown',e=>{
 renderHome();
 </script>
 <script>
-(function(){var BUILD="6c4484dbc951";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="872e2d42a2ef";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
