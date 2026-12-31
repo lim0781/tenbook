@@ -82,7 +82,7 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 /* 첫 화면: 스크롤 없이 한 화면에. 장르 타일이 남는 높이를 나눠 갖는다. */
 #home{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #home>*{flex:none}
-#home .topbar{margin-bottom:10px}
+#home .topbar{margin-bottom:10px;justify-content:flex-end}
 #home .hero{padding:clamp(14px,2.6dvh,26px) 20px clamp(13px,2.4dvh,24px)}
 #home .hero h1{font-size:clamp(21px,3.5dvh,30px);margin-bottom:6px}
 #home .hero .sub{font-size:13px;line-height:1.4}
@@ -98,7 +98,6 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 </style>
 <main class="wrap" id="home">
   <div class="topbar">
-    <p class="logo">텐북</p>
     <button class="gear" data-act="set" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V20a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
   <header class="hero">
@@ -157,6 +156,16 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 .pager.v{display:block;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none}
 .pager.v .slide{overflow:visible;padding-bottom:14px}
 .pager.v .slide .in{min-height:0}
+/* 꽉 찬 읽기: 위아래 버튼을 숨기고 글이 화면을 채운다. 글을 한 번 누르면 버튼이 글 위에 잠깐 뜬다. */
+.reader.bare{background:var(--surface)}
+.reader.bare .rtop,.reader.bare .segs,.reader.bare .rbot{display:none}
+.reader.bare .slide{padding:0}
+.reader.bare .slide .in{border-radius:0;max-width:640px;padding:calc(22px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.reader.bare .pager.v .slide{padding-bottom:0}
+.reader.bare.peek .rtop{display:grid;position:absolute;top:0;left:0;right:0;z-index:3;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+.reader.bare.peek .rbot{display:grid;position:absolute;bottom:0;left:0;right:0;z-index:3;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--rule)}
+.rtip{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;background:rgba(29,29,31,.88);color:#fff;font-size:14px;padding:10px 16px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.rtip[hidden]{display:none}
 .rbot{display:grid;grid-template-columns:1fr 2fr;gap:10px;padding:10px max(20px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left))}
 .rbot button{padding:14px 10px;border-radius:99px;border:0;background:var(--fill);font-weight:600;font-size:16px}
 .rbot .primary{background:var(--accent);color:#fff}
@@ -212,6 +221,7 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
     <button data-act="prev" id="prev">이전</button>
     <button class="primary" data-act="next" id="next">다음</button>
   </footer>
+  <p class="rtip" id="tip" hidden>글을 한 번 누르면 메뉴가 나옵니다</p>
   <div class="bar" id="bar" role="toolbar" aria-label="밑줄 도구" hidden>
     <button data-hl="y"><i class="sw y"></i>형광펜</button>
     <button data-hl="r"><i class="sw r"></i>빨간 밑줄</button>
@@ -250,6 +260,11 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
       <span class="lb">넘기는 방향</span>
       <div class="seg"><button data-dir="h">좌우로 넘기기</button><button data-dir="v">위아래로 넘기기</button></div>
       <small id="dirnote"></small>
+    </div>
+    <div class="row">
+      <span class="lb">읽는 화면의 위아래 버튼</span>
+      <div class="seg"><button data-chrome="hide">숨기기</button><button data-chrome="show">항상 보이기</button></div>
+      <small id="chromenote"></small>
     </div>
     <button class="ok" data-act="setx">확인</button>
   </div>
@@ -7034,6 +7049,7 @@ let S={pos:{},done:{},last:null,fs:18,cat:null,hl:{},dir:'h'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!S.hl||typeof S.hl!=='object')S.hl={};
 if(S.dir!=='v')S.dir='h';
+if(S.chrome!=='show')S.chrome='hide';
 const vert=()=>S.dir==='v';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -7111,7 +7127,7 @@ function openBook(cat,title){
   pager.innerHTML=pages.map(([h,t],k)=>`<section class="slide" aria-label="${k+1}쪽"><div class="in"><p class="pn">${k+1} / ${pages.length}</p><h2>${esc(h)}</h2>${t.trim().split(/\n+/).map((x,pi,pars)=>`<p class="t${studyPage[title]===k&&pi===pars.length-1?' study':''}">${studyPage[title]===k&&pi===pars.length-1?'<strong>텐북 독서 노트</strong>':''}${sents(x).map((s,j)=>{const key=`${k}-${pi}-${j}`;return `<span class="s${hl[key]?' '+hl[key]:''}" data-k="${key}">${esc(s)}</span>`}).join('')}</p>`).join('')}${k===0?'<p class="tip">문장을 1초쯤 길게 누르면 형광펜이나 빨간 밑줄을 칠 수 있습니다.</p>':''}</div></section>`).join('')+`<section class="slide" id="fin" aria-label="마무리 쪽"></section>`;
   $('fin').innerHTML=finHTML();
   pager.classList.toggle('v',vert());
-  R.hidden=false;document.body.style.overflow='hidden';pushView();
+  R.classList.toggle('bare',S.chrome==='hide');R.classList.remove('peek');R.hidden=false;document.body.style.overflow='hidden';pushView();showTip();
   place(cur.page);
   requestAnimationFrame(()=>{place(cur.page);sync()});
   sync();
@@ -7143,11 +7159,17 @@ function step(d){
   if(d>0&&cur.page===cur.n-1){S.done[cur.book]=true;S.pos[cur.book]=0;save();closeBook();return}
   const k=cur.page+d;if(k>=0&&k<cur.n)goTo(k);
 }
+/* 꽉 찬 읽기에서 글을 한 번 누르면 위아래 버튼이 뜨고, 다시 누르거나 6초가 지나면 사라진다. */
+let peekT=null,skipTap=false,tipT=null;
+function setPeek(on){const R=$('read');clearTimeout(peekT);R.classList.toggle('peek',on);if(on){$('tip').hidden=true;peekT=setTimeout(()=>R.classList.remove('peek'),6000)}}
+function showTip(){const n=S.tip||0;if(S.chrome!=='hide'||n>=3)return;S.tip=n+1;save();const t=$('tip');t.hidden=false;clearTimeout(tipT);tipT=setTimeout(()=>{t.hidden=true},2600)}
+pager.addEventListener('pointerdown',()=>{skipTap=!bar.hidden},true);
+pager.addEventListener('click',e=>{const R=$('read');if(!R.classList.contains('bare')||skipTap||!bar.hidden)return;if(e.target.closest('a,button,summary,details,input,label'))return;setPeek(!R.classList.contains('peek'))});
 /* 화면 쌓기: 장르 → 책 목록 → 읽기. 뒤로 가기(버튼·기기의 뒤로·가장자리 밀기)는 한 단계씩 닫는다. */
 let depth=0;
 function pushView(){try{history.pushState({tb:++depth},'')}catch(e){}}
 function goBack(fn){if(depth>0&&history.state&&history.state.tb){history.back()}else{depth=0;fn()}}
-function doCloseBook(){hideBar();$('read').hidden=true;document.body.style.overflow=$('shelf').hidden?'':'hidden';sel=cur.cat;S.cat=sel;save();renderHome()}
+function doCloseBook(){hideBar();clearTimeout(peekT);$('read').classList.remove('peek');$('tip').hidden=true;$('read').hidden=true;document.body.style.overflow=$('shelf').hidden?'':'hidden';sel=cur.cat;S.cat=sel;save();renderHome()}
 function closeBook(){goBack(doCloseBook)}
 function openShelf(cat){sel=cat;S.cat=sel;save();const sh=$('shelf');renderBooksFor();sh.hidden=false;sh.scrollTop=0;sh.classList.remove('in');void sh.offsetWidth;sh.classList.add('in');document.body.style.overflow='hidden';pushView()}
 function renderBooksFor(){$('shelf').hidden=false;renderBooks()}
@@ -7201,21 +7223,24 @@ addEventListener('resize',()=>{if(!$('read').hidden&&!vert()){hideBar();place(cu
 function paintSet(){
   $('fsRange').value=S.fs;$('demo').style.fontSize=S.fs+'px';
   for(const b of document.querySelectorAll('[data-dir]'))b.setAttribute('aria-pressed',b.dataset.dir===S.dir);
+  for(const b of document.querySelectorAll('[data-chrome]'))b.setAttribute('aria-pressed',b.dataset.chrome===S.chrome);
+  $('chromenote').textContent=S.chrome==='hide'?'글이 화면을 꽉 채웁니다. 글을 한 번 누르면 목록·글자 크기·이전·다음 버튼이 잠깐 나타납니다.':'책 제목과 이전·다음 버튼이 늘 보입니다.';
   $('dirnote').textContent=vert()?'열 쪽과 마무리 쪽이 한 줄로 이어져 아래로 내려가며 읽습니다.':'한 쪽씩 옆으로 밀어 넘깁니다.';
 }
 $('fsRange').addEventListener('input',e=>{S.fs=+e.target.value;save();paintSet();pager.style.fontSize=S.fs+'px'});
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-hl],[data-dir],[data-act],[data-go],[data-book],[data-cat]');if(!el)return;
+  const el=e.target.closest('[data-hl],[data-dir],[data-chrome],[data-act],[data-go],[data-book],[data-cat]');if(!el)return;
   const a=el.dataset.act;
   if(el.dataset.hl)applyMark(el.dataset.hl);
   else if(el.dataset.dir){S.dir=el.dataset.dir;save();paintSet()}
+  else if(el.dataset.chrome){S.chrome=el.dataset.chrome;save();paintSet();const R=$('read');if(!R.hidden){R.classList.toggle('bare',S.chrome==='hide');R.classList.remove('peek');place(cur.page)}}
   else if(a==='set'){paintSet();$('sheet').hidden=false}
   else if(a==='setx'){if(el.id==='sheet'&&e.target!==el)return;$('sheet').hidden=true}
   else if(a==='close')closeBook();
   else if(a==='home')closeShelf();
-  else if(a==='prev')step(-1);
-  else if(a==='next')step(1);
+  else if(a==='prev'){step(-1);if($('read').classList.contains('peek'))setPeek(true)}
+  else if(a==='next'){step(1);if($('read').classList.contains('peek'))setPeek(true)}
   else if(a==='fs-'||a==='fs+'){S.fs=Math.max(15,Math.min(26,S.fs+(a==='fs+'?1:-1)));save();pager.style.fontSize=S.fs+'px'}
   else if(el.dataset.go!==undefined)goTo(+el.dataset.go);
   else if(el.dataset.book)openBook(el.dataset.cat,el.dataset.book);
@@ -7233,7 +7258,7 @@ document.addEventListener('keydown',e=>{
 renderHome();
 </script>
 <script>
-(function(){var BUILD="63d80cb6b28b";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="0842e7eae461";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
