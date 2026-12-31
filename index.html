@@ -82,7 +82,10 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 /* 첫 화면: 스크롤 없이 한 화면에. 장르 타일이 남는 높이를 나눠 갖는다. */
 #home{height:100dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #home>*{flex:none}
-#home .topbar{margin-bottom:10px;justify-content:flex-end}
+.appset{position:absolute;top:14px;right:14px;z-index:2;width:52px;height:52px;padding:0;border:0;border-radius:14px;overflow:hidden;background:none;box-shadow:0 3px 10px rgba(60,40,90,.22)}
+.appset img{display:block;width:100%;height:100%}
+.appset:active{transform:scale(.95)}
+#home .hero h1{padding-right:60px}
 #home .hero{padding:clamp(14px,2.6dvh,26px) 20px clamp(13px,2.4dvh,24px)}
 #home .hero h1{font-size:clamp(21px,3.5dvh,30px);margin-bottom:6px}
 #home .hero .sub{font-size:13px;line-height:1.4}
@@ -97,11 +100,8 @@ div.book .tag{background:none;color:var(--muted);font-weight:400;padding:0}
 @media (max-height:540px){#home{height:auto;overflow:visible}#home .tiles{grid-auto-rows:auto}#home .tile{padding:10px 14px}}
 </style>
 <main class="wrap" id="home">
-  <div class="topbar">
-    <button class="gear" data-act="set" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V20a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H4a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H20a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-  </div>
   <header class="hero">
-    <i></i><i></i><i></i>
+    <button class="appset" data-act="set" aria-label="설정"><img src="data:image/jpeg;base64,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" alt="" width="52" height="52"></button>
     <h1>10개 장르, 10권씩, 10쪽으로.</h1>
     <p class="sub" id="stat">책 한 권의 핵심을 열 쪽에 담았습니다.</p>
   </header>
@@ -7258,7 +7258,7 @@ document.addEventListener('keydown',e=>{
 renderHome();
 </script>
 <script>
-(function(){var BUILD="0842e7eae461";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="19cd0719d3d8";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
