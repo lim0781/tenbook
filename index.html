@@ -238,11 +238,55 @@ body.jbook .demo{text-align:justify;word-break:normal}
 .readReview p{font-size:.77em;line-height:1.55;color:var(--muted);margin:10px 0}
 .buy{display:block;width:100%;padding:14px;border-radius:99px;border:1.5px dashed var(--rule);background:none;color:var(--muted);font-weight:600;font-size:15px}
 </style>
+<!-- 듣기: 읽기|듣기 단추 + 아래 재생 막대 + 속도·목소리 창 -->
+<style>
+.lmode{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--fill);border-radius:12px;max-width:340px;width:100%;margin:2px auto 4px}
+.lmode button{border:0;background:none;padding:9px 6px;border-radius:9px;font-size:15px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px}
+.lmode button[aria-pressed="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.14)}
+.lmode svg{width:18px;height:18px;flex:none}
+.reader.listen .rbot,.reader.listen .rtip,.reader.bare.peek.listen .rbot{display:none}
+.reader.listen .slide .in>:last-child{margin-bottom:0}
+/* 듣는 동안에는 위쪽 단추를 한 줄로 늘 보여 준다(읽기로 돌아가는 길) */
+.reader.listen .rmeta,.reader.listen .segs{display:none}
+.reader.listen .rtop,.reader.bare.listen .rtop,.reader.bare.peek.listen .rtop{display:grid;position:static;background:var(--surface);border-bottom:1px solid var(--rule)}
+.reader.listen .lmode{grid-column:auto;order:1;margin:0 auto;max-width:260px}.reader.listen .fs{order:2}
+.reader.bare.listen .slide .in{padding-top:22px;padding-bottom:40px}
+.lp{flex:none;position:relative;z-index:4;background:var(--surface);border-top:1px solid var(--rule);padding:8px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.lp-in{max-width:600px;margin:0 auto}
+.lp-top{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lp-top input{flex:1;min-width:0;height:28px;accent-color:var(--accent);margin:0}
+.lp-top span{min-width:2.9em}.lp-top span:last-child{text-align:right}
+.lp-row{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:center;gap:6px}
+.lp-row button{border:0;background:none;min-height:48px;border-radius:14px}
+.lp-row button:active{background:var(--fill)}
+.lp-row .ic{width:50px;display:grid;place-items:center}.lp-row .ic svg{width:27px;height:27px}
+.lp-row .pp{width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center}
+.lp-row .pp:active{background:var(--accent);opacity:.85}.lp-row .pp svg{width:28px;height:28px}
+.lp-row .pp.wait svg{animation:lpw 1s ease-in-out infinite alternate}@keyframes lpw{to{opacity:.35}}
+.lp-row .op{font-size:14px;font-weight:600;line-height:1.25;padding:4px 6px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lp-row .op small{display:block;font-size:11px;font-weight:500;color:var(--muted)}
+.lp-row .op:first-child{justify-self:start;text-align:left}.lp-row .op:last-child{justify-self:end;text-align:right}
+.lp-msg{margin:2px 0 4px;font-size:13px;color:var(--red);text-align:center}.lp-msg.hint{color:var(--muted)}
+.slide .now{background:color-mix(in srgb,var(--accent) 17%,transparent);border-radius:4px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.slide h2.now,.slide h3.now,.slide figure.now{box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 17%,transparent)}
+.slide .s.y.now{background:var(--mark);box-shadow:inset 0 -2px 0 var(--accent)}
+.rates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rates button,.voices button{border:2px solid transparent;background:var(--bg);border-radius:13px;min-height:48px;font-weight:600;font-size:15px}
+.voices{display:grid;gap:8px}
+.voices button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:11px 15px}
+.voices button small{display:block;margin:2px 0 0;font-weight:400}
+.rates button[aria-pressed="true"],.voices button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.voices i{font-style:normal;font-size:13px;color:var(--accent);white-space:nowrap}
+</style>
 <div class="reader" id="read" hidden>
   <header class="rtop">
     <button class="x" data-act="close">‹ 목록</button>
     <div class="rmeta"><b id="rbook"></b><span id="rcount"></span></div>
     <div class="fs"><button data-act="fs-" aria-label="글자 작게">가</button><button data-act="fs+" aria-label="글자 크게">가</button></div>
+    <div class="lmode" id="lmode" role="group" aria-label="읽기와 듣기" hidden>
+      <button data-lm="read" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 4.8v13C7 17.500 10 18 12 19.500c2-1.500 5-2 8.500-1.700v-13C17 4.500 14 5 12 6.500zM12 6.500v13"/></svg>읽기</button>
+      <button data-lm="listen" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-2.500a8 8 0 0 1 16 0V15"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg>듣기</button>
+    </div>
   </header>
   <div class="segs" id="segs"></div>
   <div class="pager" id="pager" tabindex="0" aria-label="본문. 좌우로 밀어 넘기기"></div>
@@ -250,6 +294,17 @@ body.jbook .demo{text-align:justify;word-break:normal}
     <button data-act="prev" id="prev">이전</button>
     <button class="primary" data-act="next" id="next">다음</button>
   </footer>
+  <section class="lp" id="lp" aria-label="듣기" hidden><div class="lp-in">
+    <p class="lp-msg" id="lpmsg" role="status" hidden></p>
+    <div class="lp-top"><span id="lpc">0:00</span><input type="range" id="lpseek" min="0" max="100" step="0.1" value="0" aria-label="재생 위치"><span id="lpd">0:00</span></div>
+    <div class="lp-row">
+      <button class="op" data-lp="rate"><small>속도</small><span id="lprate">1.0배</span></button>
+      <button class="ic" data-lp="back" aria-label="앞 문장"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 6.200v11.600c0 .8-.9 1.300-1.600.8L9 13v4.800a1.200 1.200 0 0 1-2.400 0V6.200a1.200 1.200 0 0 1 2.400 0V11l8.400-5.600c.7-.5 1.600 0 1.600.8z"/></svg></button>
+      <button class="pp" id="lppp" data-lp="pp" aria-label="재생"></button>
+      <button class="ic" data-lp="fwd" aria-label="다음 문장"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 6.200v11.600c0 .8.9 1.300 1.600.8L15 13v4.800a1.200 1.200 0 0 0 2.400 0V6.200a1.200 1.200 0 0 0-2.400 0V11L6.600 5.400C5.900 4.900 5 5.400 5 6.200z"/></svg></button>
+      <button class="op" data-lp="voice"><small>목소리</small><span id="lpvoice"></span></button>
+    </div></div>
+  </section>
   <p class="rtip" id="tip" hidden>글을 한 번 누르면 메뉴가 나옵니다</p>
   <div class="bar" id="bar" role="toolbar" aria-label="밑줄 도구" hidden>
     <button data-hl="y"><i class="sw y"></i>형광펜</button>
@@ -301,6 +356,17 @@ body.jbook .demo{text-align:justify;word-break:normal}
       <small id="chromenote"></small>
     </div>
     <button class="ok" data-act="setx">확인</button>
+  </div>
+</div>
+
+<!-- 듣기 설정 창: 속도와 목소리 -->
+<div class="shade" id="lsheet" data-lp="close" hidden>
+  <div class="sheet" role="dialog" aria-label="듣기 설정">
+    <div class="grab"></div>
+    <div class="row"><span class="lb">읽어 주는 속도</span><div class="rates" id="rates"></div></div>
+    <div class="row"><span class="lb">목소리</span><div class="voices" id="voices"></div>
+    <small>고르면 지금 문장부터 그 목소리로 들려줍니다. 사람이 아니라 AI가 만든 목소리입니다.</small></div>
+    <button class="ok" data-lp="close">확인</button>
   </div>
 </div>
 
@@ -1536,7 +1602,7 @@ function renderBooks(){
     const done=S.done[b[0]],at=S.pos[b[0]],mc=markCount(b[0]);
     const tag=!ok?'<span class="tag">준비 중</span>':done?'<span class="tag done">완독</span>':at?`<span class="tag">${Math.min(at+1,10)}쪽 계속</span>`:'<span class="tag">읽기</span>';
     const cv=covers[b[0]];
-    const inner=`${cv?`<img class="cv" src="${cv[0]}" alt="" loading="lazy">`:'<span class="cv"></span>'}<span><b>${esc(b[0])}</b><span class="au">${esc(b[1])}</span><span class="ol">${esc(b[2])}</span>${mc?`<span class="mk">밑줄 ${mc}개</span>`:''}</span>${tag}`;
+    const inner=`${cv?`<img class="cv" src="${cv[0]}" alt="" loading="lazy">`:'<span class="cv"></span>'}<span><b>${esc(b[0])}</b><span class="au">${esc(b[1])}</span><span class="ol">${esc(b[2])}</span>${aBook(b[0])?'<span class="mk">듣기 가능</span>':''}${mc?`<span class="mk">${aBook(b[0])?' · ':''}밑줄 ${mc}개</span>`:''}</span>${tag}`;
     return ok?`<button class="book" data-cat="${sel}" data-book="${esc(b[0])}">${inner}</button>`:`<div class="book">${inner}</div>`}).join('');
 }
 
@@ -1576,7 +1642,7 @@ function openBook(cat,title){
     return `<p class="t${kd?' '+kd:''}">${sents(body).map((s,i,arr)=>{const key=sid(s),v=hl[key];return `<span class="s${v?' '+v.c:''}" data-k="${key}">${nbTail(s)}</span>`}).join('')}</p>`}).join('')}${k===0?'<p class="tip">문장을 1초쯤 길게 누르면 형광펜이나 빨간 밑줄을 칠 수 있습니다.</p>':''}</div></section>`).join('')+`<section class="slide" id="fin" aria-label="마무리 쪽"></section>`;
   $('fin').innerHTML=finHTML();
   pager.classList.toggle('v',vert());
-  R.classList.toggle('bare',S.chrome==='hide');R.classList.remove('peek');R.hidden=false;document.body.style.overflow='hidden';pushView();showTip();
+  R.classList.toggle('bare',S.chrome==='hide');R.classList.remove('peek');R.hidden=false;document.body.style.overflow='hidden';paintMode();pushView();showTip();
   place(cur.page);
   requestAnimationFrame(()=>{place(cur.page);sync()});
   sync();
@@ -1618,13 +1684,13 @@ pager.addEventListener('click',e=>{const R=$('read');if(!R.classList.contains('b
 let depth=0;
 function pushView(){try{history.pushState({tb:++depth},'')}catch(e){}}
 function goBack(fn){if(depth>0&&history.state&&history.state.tb){history.back()}else{depth=0;fn()}}
-function doCloseBook(){hideBar();clearTimeout(peekT);$('read').classList.remove('peek');$('tip').hidden=true;$('read').hidden=true;document.body.style.overflow=$('shelf').hidden?'':'hidden';sel=cur.cat;S.cat=sel;save();renderHome()}
+function doCloseBook(){stopListen();hideBar();clearTimeout(peekT);$('read').classList.remove('peek');$('tip').hidden=true;$('read').hidden=true;document.body.style.overflow=$('shelf').hidden?'':'hidden';sel=cur.cat;S.cat=sel;save();renderHome()}
 function closeBook(){goBack(doCloseBook)}
 function openShelf(cat){sel=cat;S.cat=sel;save();const sh=$('shelf');renderBooksFor();sh.hidden=false;sh.scrollTop=0;sh.classList.remove('in');void sh.offsetWidth;sh.classList.add('in');document.body.style.overflow='hidden';pushView()}
 function renderBooksFor(){$('shelf').hidden=false;renderBooks()}
 function doCloseShelf(){$('shelf').hidden=true;document.body.style.overflow='';renderHome()}
 function closeShelf(){goBack(doCloseShelf)}
-addEventListener('popstate',()=>{depth=Math.max(0,depth-1);if(!$('sheet').hidden)$('sheet').hidden=true;if(!$('read').hidden)doCloseBook();else if(!$('shelf').hidden)doCloseShelf()});
+addEventListener('popstate',()=>{depth=Math.max(0,depth-1);if(!$('sheet').hidden)$('sheet').hidden=true;if(!$('lsheet').hidden)$('lsheet').hidden=true;if(!$('read').hidden)doCloseBook();else if(!$('shelf').hidden)doCloseShelf()});
 /* 책 목록에서 화면 양쪽 끝을 잡고 안쪽으로 밀면 장르 화면으로 */
 (function(){const sh=$('shelf');let s=null;const EDGE=36;
 sh.addEventListener('touchstart',e=>{const t=e.touches[0];const side=t.clientX<=EDGE?1:t.clientX>=innerWidth-EDGE?-1:0;s=side&&e.touches.length===1?{x:t.clientX,y:t.clientY,side}:null},{passive:true});
@@ -1665,7 +1731,7 @@ pager.addEventListener('scroll',e=>{cancelHold();if(e.target!==pager||vert())hid
 pager.addEventListener('scroll',()=>{
   if(!pager.clientWidth)return;
   const i=Math.max(0,Math.min(cur.n-1,curIndex()));
-  if(i!==cur.page){cur.page=i;if(!vert())hideBar();sync()}
+  if(i!==cur.page&&!(L.on&&L.auto!=null&&i!==L.auto&&Date.now()-L.autoT<900)){cur.page=i;if(!vert())hideBar();sync();onTurn(i)}
 },{passive:true});
 addEventListener('resize',()=>{if(!$('read').hidden&&!vert()){hideBar();place(cur.page)}});
 
@@ -1702,16 +1768,171 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('sheet').hidden){$('sheet').hidden=true;return}
+  if(e.key==='Escape'&&!$('sheet').hidden){$('sheet').hidden=true;return}if(e.key==='Escape'&&!$('lsheet').hidden){$('lsheet').hidden=true;return}
   if($('read').hidden){if(e.key==='Escape'&&!$('shelf').hidden)closeShelf();return}
   if(e.key==='ArrowRight'){e.preventDefault();step(1)}
   else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}
   else if(e.key==='Escape'){if(!bar.hidden)hideBar();else closeBook()}
 });
+/* ===== 듣기 =====
+   audio/index.json 에 있는 책만 듣기 단추가 나온다. 쪽마다 소리 파일 하나, 문장마다 시작 시각(t)이 있다.
+   소리를 만든 글과 지금 글이 다르면(h 불일치) 문장 표시만 끄고 소리는 그대로 낸다. */
+const unitsOf=sl=>[...sl.querySelectorAll('h2,h3.sub,p.t .s,figure.fg')];
+const unitHash=us=>sid(us.map(e=>e.textContent.trim()).join('|'));
+let AU=null;
+const RATES=[.8,.9,1,1.1,1.2,1.3,1.5,1.8];
+const L={on:false,au:null,book:null,page:-1,u:-1,units:[],t:[],meta:new Map(),pre:null,url:null,tok:0,touch:0,jump:0,want:false};
+const ICP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.300v13.400c0 .9 1 1.500 1.800 1l10.400-6.700c.7-.5.7-1.500 0-2L9.800 4.300C9 3.800 8 4.400 8 5.300z"/></svg>',ICS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.500" width="4.200" height="15" rx="1.400"/><rect x="13.800" y="4.500" width="4.200" height="15" rx="1.400"/></svg>';
+const aBook=t=>AU&&AU.books[t];
+const voiceOf=()=>{const b=aBook(cur.book),vs=AU.voices.filter(v=>b.v.includes(v.id));return vs.find(v=>v.id===S.voice)||vs[0]};
+const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const aUrl=(f)=>'audio/'+aBook(cur.book).id+'/'+f+'?v='+aBook(cur.book).r;
+if(!RATES.includes(S.rate))S.rate=1;
+if(/^https?:$/.test(location.protocol))fetch('audio/index.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.books){AU=j;paintMode();if(!$('shelf').hidden)renderBooks()}}).catch(()=>{});
+function paintMode(){const m=$('lmode');m.hidden=!aBook(cur.book);for(const b of m.children)b.setAttribute('aria-pressed',(b.dataset.lm==='listen')===L.on)}
+function lmsg(t,hint){const m=$('lpmsg');m.hidden=!t;m.textContent=t||'';m.classList.toggle('hint',!!hint)}
+function paintLp(){
+  const a=L.au,playing=!!a&&L.want;
+  $('lppp').innerHTML=playing?ICS:ICP;$('lppp').setAttribute('aria-label',playing?'멈춤':'재생');
+  $('lprate').textContent=S.rate.toFixed(1)+'배';$('lpvoice').textContent=voiceOf().n;
+  if('mediaSession' in navigator)navigator.mediaSession.playbackState=playing?'playing':'paused';
+}
+function mark(i,scroll){
+  if(i===L.u)return;const old=L.units[L.u];if(old)old.classList.remove('now');
+  L.u=i;const e=L.units[i];if(!e)return;e.classList.add('now');S.lp={b:L.book,p:L.page,u:i};
+  if(scroll!==false)follow(e);
+}
+function follow(e,force){
+  if(document.hidden||(!force&&Date.now()-L.touch<5000))return;
+  const box=vert()?pager:e.closest('.slide'),r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),top=r.top-b.top,h=b.height;
+  if(force||top<h*.1||r.bottom-b.top>h*.72)box.scrollBy({top:top-h*.28,behavior:calm?'auto':'smooth'});
+}
+function unitAt(t){let i=0;for(let k=0;k<L.t.length;k++)if(L.t[k]<=t+.05)i=k;else break;return i}
+async function metaOf(v){const k=L.book+'/'+v;if(!L.meta.has(k)){const r=await fetch(aUrl(v+'.json'));if(!r.ok)throw 0;L.meta.set(k,await r.json())}return L.meta.get(k)}
+const pfile=(v,p)=>v+'/'+String(p+1).padStart(2,'0')+'.ogg';
+function prefetch(p,v){
+  const k=L.book+'/'+v+'/'+p;if(p>=cur.n-1||(L.pre&&L.pre.k===k))return;
+  const o=L.pre={k,url:null};fetch(aUrl(pfile(v,p))).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(L.pre===o)o.url=URL.createObjectURL(b)}).catch(()=>{if(L.pre===o)L.pre=null});
+}
+/* 한 쪽을 걸어 놓는다. at: 문장 번호, play: 바로 들려줄지 */
+async function loadPage(p,at,play){
+  const tok=++L.tok,v=voiceOf().id,a=L.au;L.want=play;if(!$('lpmsg').classList.contains('hint'))lmsg('');
+  const old=L.units[L.u];if(old)old.classList.remove('now');
+  const sl=pager.children[p];L.page=p;L.u=-1;L.t=[];L.units=unitsOf(sl);
+  if(unitHash(L.units)!==aBook(L.book).h[p])L.units=[];
+  const k=L.book+'/'+v,ready=L.meta.get(k),pk=k+'/'+p;
+  const url=L.pre&&L.pre.k===pk&&L.pre.url?L.pre.url:aUrl(pfile(v,p));
+  const go=m=>{
+    if(tok!==L.tok)return;const pg=m[p];L.t=pg.t;L.dur=pg.d;L.jump=at>0?pg.t[at]||0:0;
+    if(L.url&&L.url.startsWith('blob:')&&L.url!==url)URL.revokeObjectURL(L.url);
+    L.url=url;a.src=url;a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate;if(L.jump)a.currentTime=L.jump;
+    $('lpseek').max=pg.d;$('lpseek').value=L.jump;$('lpc').textContent=mmss(L.jump);$('lpd').textContent=mmss(pg.d);
+    if(play){const q=a.play();if(q)q.catch(e=>{if(tok===L.tok&&e.name!=='AbortError'){L.want=false;if(e.name!=='NotAllowedError')lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()}})}
+    mark(at,false);const e=L.units[at];if(e&&at>0)follow(e,true);
+    mediaInfo();paintLp();
+  };
+  /* 화면이 꺼진 채 다음 쪽으로 넘어갈 때는 기다리지 않고 바로 이어 튼다 */
+  if(ready){go(ready);return}
+  $('lppp').classList.add('wait');
+  try{go(await metaOf(v))}catch(e){if(tok===L.tok){L.want=false;$('lppp').classList.remove('wait');lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()}}
+}
+function mediaInfo(){
+  if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,pg=C[L.book][L.page];
+  try{ms.metadata=new MediaMetadata({title:(L.page+1)+'쪽. '+pg[0],artist:L.book,album:'텐북',artwork:[{src:new URL('icon-512.png',location.href).href,sizes:'512x512',type:'image/png'}]})}catch(e){}
+}
+function posState(){const a=L.au;if(!a||!('mediaSession' in navigator)||!navigator.mediaSession.setPositionState||!isFinite(a.duration))return;try{navigator.mediaSession.setPositionState({duration:a.duration,position:Math.min(a.currentTime,a.duration),playbackRate:a.playbackRate})}catch(e){}}
+function setPlay(on){
+  const a=L.au;if(!a)return;
+  if(on){if(cur.page>=cur.n-1||L.page<0){pageTo(0);loadPage(0,0,true);return}
+    if(a.error||!a.src){loadPage(L.page,Math.max(0,L.u),true);return}
+    L.want=true;lmsg('');if(a.ended)a.currentTime=0;const q=a.play();if(q)q.catch(()=>{L.want=false;paintLp()})}
+  else{L.want=false;a.pause();save()}
+  paintLp();
+}
+function pageTo(p){L.auto=p;L.autoT=Date.now();place(p,!document.hidden&&!vert());cur.page=p;sync()}
+function seekTo(t){const a=L.au;a.currentTime=Math.max(0,Math.min(t,(L.dur||a.duration||0)-.05));L.touch=0;tick();posState()}
+function stepUnit(d){
+  const i=Math.max(0,unitAt(L.au.currentTime));
+  if(d<0){const back=L.au.currentTime-L.t[i]>1.6?i:i-1;if(back<0){if(L.page>0){const p=L.page-1;pageTo(p);loadPage(p,0,L.want)}else seekTo(0);return}seekTo(L.t[back]);return}
+  if(i+1<L.t.length)seekTo(L.t[i+1]);else nextPage(L.want);
+}
+function nextPage(play){
+  const p=L.page+1;
+  if(p>=cur.n-1){L.want=false;L.au.pause();L.pos=null;pageTo(cur.n-1);save();paintLp();return}
+  pageTo(p);loadPage(p,0,play);
+}
+function tick(){
+  const a=L.au;if(!a||!L.t.length)return;
+  $('lpseek').value=a.currentTime;$('lpc').textContent=mmss(a.currentTime);
+  if(L.units.length)mark(unitAt(a.currentTime));
+}
+function startListen(){
+  if(!aBook(cur.book))return;
+  if(!L.au){
+    const a=L.au=new Audio();a.preload='auto';try{a.preservesPitch=true}catch(e){}
+    a.addEventListener('timeupdate',tick);
+    a.addEventListener('ended',()=>{if(L.on)nextPage(true)});
+    a.addEventListener('waiting',()=>$('lppp').classList.add('wait'));
+    a.addEventListener('playing',()=>{$('lppp').classList.remove('wait');L.want=true;paintLp();posState();prefetch(L.page+1,voiceOf().id)});
+    a.addEventListener('pause',()=>{if(!a.ended&&L.on){L.want=false;paintLp();save()}});
+    a.addEventListener('error',()=>{if(!L.on||!a.src)return;$('lppp').classList.remove('wait');L.want=false;lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()});
+    if('mediaSession' in navigator){const h=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}};
+      h('play',()=>setPlay(true));h('pause',()=>setPlay(false));h('nexttrack',()=>nextPage(true));
+      h('previoustrack',()=>{if(a.currentTime>4||L.page===0)seekTo(0);else{const p=L.page-1;pageTo(p);loadPage(p,0,true)}});
+      h('seekbackward',d=>seekTo(a.currentTime-(d.seekOffset||15)));h('seekforward',d=>seekTo(a.currentTime+(d.seekOffset||15)));h('seekto',d=>seekTo(d.seekTime))}
+  }
+  L.on=true;L.book=cur.book;L.touch=0;hideBar();
+  const R=$('read');R.classList.add('listen');setPeek(false);$('tip').hidden=true;$('lp').hidden=false;
+  let p=cur.page;if(p>=cur.n-1){p=0;pageTo(0)}else if(!vert())place(p);
+  /* 시작할 자리: 화면에 보이는 첫 문장. 쪽 맨 위라면 지난번 듣던 문장 */
+  const sl=pager.children[p],us=unitsOf(sl),box=(vert()?pager:sl).getBoundingClientRect();let at=0;
+  const scrolled=vert()?sl.getBoundingClientRect().top<box.top-40:sl.scrollTop>40;
+  if(scrolled){const i=us.findIndex(e=>e.getBoundingClientRect().top>=box.top+4);at=i<0?0:i}
+  else if(S.lp&&S.lp.b===L.book&&S.lp.p===p&&S.lp.u<us.length-1)at=S.lp.u;
+  paintMode();loadPage(p,at,true);
+  if((S.ltip||0)<3){S.ltip=(S.ltip||0)+1;save();lmsg('문장을 누르면 그 문장부터 들려줍니다.',true);setTimeout(()=>{if($('lpmsg').classList.contains('hint'))lmsg('')},6000)}
+}
+function stopListen(){
+  if(!L.on)return;L.on=false;L.tok++;L.want=false;if(L.au){L.au.pause();L.au.removeAttribute('src');L.au.load()}
+  const e=L.units[L.u];if(e)e.classList.remove('now');L.u=-1;L.page=-1;L.t=[];
+  if(L.url&&L.url.startsWith('blob:'))URL.revokeObjectURL(L.url);if(L.pre&&L.pre.url&&L.pre.url!==L.url)URL.revokeObjectURL(L.pre.url);L.url=null;L.pre=null;
+  $('read').classList.remove('listen');$('lp').hidden=true;$('lsheet').hidden=true;
+  if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}
+  paintMode();save();
+}
+/* 손으로 쪽을 넘기면 그 쪽부터 들려준다 */
+let turnT=null;
+function onTurn(i){
+  if(!L.on)return;if(i===L.page){clearTimeout(turnT);return}
+  clearTimeout(turnT);turnT=setTimeout(()=>{if(!L.on||cur.page===L.page)return;if(cur.page>=cur.n-1){setPlay(false);return}loadPage(cur.page,0,L.want)},450);
+}
+function paintSheet(){
+  $('rates').innerHTML=RATES.map(r=>`<button data-rate="${r}" aria-pressed="${r===S.rate}">${r.toFixed(1)}배</button>`).join('');
+  const now=voiceOf().id;$('voices').innerHTML=AU.voices.filter(v=>aBook(cur.book).v.includes(v.id)).map(v=>`<button data-voice="${v.id}" aria-pressed="${v.id===now}"><span>${esc(v.n)}<small>${esc(v.s)}</small></span>${v.id===now?'<i>듣는 중</i>':''}</button>`).join('');
+}
+$('lpseek').addEventListener('input',e=>{seekTo(+e.target.value)});
+for(const t of['touchmove','wheel'])pager.addEventListener(t,()=>{if(L.on)L.touch=Date.now()},{passive:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!L.on)return;place(cur.page);const e=L.units[L.u];if(e)follow(e,true)});
+/* 듣는 동안 문장을 누르면 그 문장부터 */
+pager.addEventListener('click',e=>{
+  if(!L.on||skipTap||!bar.hidden||!L.units.length)return;const s=e.target.closest('.s,h3.sub,h2,figure.fg');if(!s)return;const i=L.units.indexOf(s);if(i<0)return;
+  e.stopImmediatePropagation();seekTo(L.t[i]+.01);if(!L.want)setPlay(true);
+},true);
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-lm],[data-lp],[data-rate],[data-voice]');if(!el)return;
+  if(el.dataset.lm){if(el.dataset.lm==='listen'){if(!L.on)startListen()}else if(L.on){stopListen();setPeek(false)}return}
+  if(el.dataset.rate){S.rate=+el.dataset.rate;save();const a=L.au;if(a){a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate}paintSheet();paintLp();posState();return}
+  if(el.dataset.voice){if(el.dataset.voice!==voiceOf().id){S.voice=el.dataset.voice;save();L.pre=null;loadPage(L.page,Math.max(0,L.u),true)}paintSheet();return}
+  const k=el.dataset.lp;
+  if(k==='pp')setPlay(!L.want);else if(k==='back')stepUnit(-1);else if(k==='fwd')stepUnit(1);
+  else if(k==='rate'||k==='voice'){paintSheet();$('lsheet').hidden=false}
+  else if(k==='close'){if(el.id==='lsheet'&&e.target!==el)return;$('lsheet').hidden=true}
+});
+
 renderHome();
 </script>
 <script>
-(function(){var BUILD="7b8f19766285";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="89a4d4154429";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
