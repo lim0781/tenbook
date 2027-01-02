@@ -1776,17 +1776,20 @@ document.addEventListener('keydown',e=>{
 });
 /* ===== 듣기 =====
    audio/index.json 에 있는 책만 듣기 단추가 나온다. 쪽마다 소리 파일 하나, 문장마다 시작 시각(t)이 있다.
+   소리 파일은 깃허브 릴리스(AU.base)에 있고 시각표만 앱 안에 있다. 릴리스 주소는 몇 분 뒤 만료되므로 끊기면 같은 자리에서 다시 받는다.
+   다음 쪽은 두 번째 재생기(L.pool)에 미리 걸어 두었다가 끝나는 순간 바꿔 탄다.
    소리를 만든 글과 지금 글이 다르면(h 불일치) 문장 표시만 끄고 소리는 그대로 낸다. */
 const unitsOf=sl=>[...sl.querySelectorAll('h2,h3.sub,p.t .s,figure.fg')];
 const unitHash=us=>sid(us.map(e=>e.textContent.trim()).join('|'));
 let AU=null;
 const RATES=[.8,.9,1,1.1,1.2,1.3,1.5,1.8];
-const L={on:false,au:null,book:null,page:-1,u:-1,units:[],t:[],meta:new Map(),pre:null,url:null,tok:0,touch:0,jump:0,want:false};
+const L={on:false,au:null,book:null,page:-1,u:-1,units:[],t:[],meta:new Map(),pre:null,pool:[],fail:0,at:null,wt:null,tok:0,touch:0,jump:0,want:false};
 const ICP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.300v13.400c0 .9 1 1.500 1.800 1l10.400-6.700c.7-.5.7-1.500 0-2L9.800 4.300C9 3.800 8 4.400 8 5.300z"/></svg>',ICS='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.500" width="4.200" height="15" rx="1.400"/><rect x="13.800" y="4.500" width="4.200" height="15" rx="1.400"/></svg>';
 const aBook=t=>AU&&AU.books[t];
 const voiceOf=()=>{const b=aBook(cur.book),vs=AU.voices.filter(v=>b.v.includes(v.id));return vs.find(v=>v.id===S.voice)||vs[0]};
 const mmss=s=>{s=Math.max(0,Math.round(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
-const aUrl=(f)=>'audio/'+aBook(cur.book).id+'/'+f+'?v='+aBook(cur.book).r;
+const aUrl=f=>'audio/'+aBook(cur.book).id+'/'+f+'?v='+aBook(cur.book).r;
+const oUrl=(v,p)=>{const id=aBook(cur.book).id;return AU.base+id.slice(0,-2)+'/'+id+'_'+v+'_'+String(p+1).padStart(2,'0')+'.ogg'};
 if(!RATES.includes(S.rate))S.rate=1;
 if(/^https?:$/.test(location.protocol))fetch('audio/index.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.books){AU=j;paintMode();if(!$('shelf').hidden)renderBooks()}}).catch(()=>{});
 function paintMode(){const m=$('lmode');m.hidden=!aBook(cur.book);for(const b of m.children)b.setAttribute('aria-pressed',(b.dataset.lm==='listen')===L.on)}
@@ -1809,32 +1812,31 @@ function follow(e,force){
 }
 function unitAt(t){let i=0;for(let k=0;k<L.t.length;k++)if(L.t[k]<=t+.05)i=k;else break;return i}
 async function metaOf(v){const k=L.book+'/'+v;if(!L.meta.has(k)){const r=await fetch(aUrl(v+'.json'));if(!r.ok)throw 0;L.meta.set(k,await r.json())}return L.meta.get(k)}
-const pfile=(v,p)=>v+'/'+String(p+1).padStart(2,'0')+'.ogg';
 function prefetch(p,v){
   const k=L.book+'/'+v+'/'+p;if(p>=cur.n-1||(L.pre&&L.pre.k===k))return;
-  const o=L.pre={k,url:null};fetch(aUrl(pfile(v,p))).then(r=>r.ok?r.blob():Promise.reject()).then(b=>{if(L.pre===o)o.url=URL.createObjectURL(b)}).catch(()=>{if(L.pre===o)L.pre=null});
+  const el=L.pool.find(a=>a!==L.au);L.pre={k,el};el.src=oUrl(v,p);el.preload='auto';el.load();
 }
 /* 한 쪽을 걸어 놓는다. at: 문장 번호, play: 바로 들려줄지 */
-async function loadPage(p,at,play){
-  const tok=++L.tok,v=voiceOf().id,a=L.au;L.want=play;if(!$('lpmsg').classList.contains('hint'))lmsg('');
+async function loadPage(p,at,play,sec){
+  const tok=++L.tok,v=voiceOf().id;L.want=play;clearTimeout(L.wt);if(!$('lpmsg').classList.contains('hint'))lmsg('');
   const old=L.units[L.u];if(old)old.classList.remove('now');
   const sl=pager.children[p];L.page=p;L.u=-1;L.t=[];L.units=unitsOf(sl);
   if(unitHash(L.units)!==aBook(L.book).h[p])L.units=[];
   const k=L.book+'/'+v,ready=L.meta.get(k),pk=k+'/'+p;
-  const url=L.pre&&L.pre.k===pk&&L.pre.url?L.pre.url:aUrl(pfile(v,p));
   const go=m=>{
-    if(tok!==L.tok)return;const pg=m[p];L.t=pg.t;L.dur=pg.d;L.jump=at>0?pg.t[at]||0:0;
-    if(L.url&&L.url.startsWith('blob:')&&L.url!==url)URL.revokeObjectURL(L.url);
-    L.url=url;a.src=url;a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate;if(L.jump)a.currentTime=L.jump;
+    if(tok!==L.tok)return;const pg=m[p];L.t=pg.t;L.dur=pg.d;L.jump=sec!=null?sec:at>0?pg.t[at]||0:0;
+    const pre=L.pre&&L.pre.k===pk&&!L.pre.el.error?L.pre.el:null;L.pre=null;
+    L.au.pause();if(pre)L.au=pre;const a=L.au;if(!pre)a.src=oUrl(v,p);
+    a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate;if(L.jump||pre)a.currentTime=L.jump;
     $('lpseek').max=pg.d;$('lpseek').value=L.jump;$('lpc').textContent=mmss(L.jump);$('lpd').textContent=mmss(pg.d);
-    if(play){const q=a.play();if(q)q.catch(e=>{if(tok===L.tok&&e.name!=='AbortError'){L.want=false;if(e.name!=='NotAllowedError')lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()}})}
+    if(play){const q=a.play();if(q)q.catch(e=>{if(tok===L.tok&&e.name==='NotAllowedError'){L.want=false;paintLp()}})}
     mark(at,false);const e=L.units[at];if(e&&at>0)follow(e,true);
     mediaInfo();paintLp();
   };
   /* 화면이 꺼진 채 다음 쪽으로 넘어갈 때는 기다리지 않고 바로 이어 튼다 */
   if(ready){go(ready);return}
   $('lppp').classList.add('wait');
-  try{go(await metaOf(v))}catch(e){if(tok===L.tok){L.want=false;$('lppp').classList.remove('wait');lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()}}
+  try{go(await metaOf(v))}catch(e){if(tok===L.tok){L.want=false;$('lppp').classList.remove('wait');lmsg(NET);paintLp()}}
 }
 function mediaInfo(){
   if(!('mediaSession' in navigator))return;const ms=navigator.mediaSession,pg=C[L.book][L.page];
@@ -1844,9 +1846,9 @@ function posState(){const a=L.au;if(!a||!('mediaSession' in navigator)||!navigat
 function setPlay(on){
   const a=L.au;if(!a)return;
   if(on){if(cur.page>=cur.n-1||L.page<0){pageTo(0);loadPage(0,0,true);return}
-    if(a.error||!a.src){loadPage(L.page,Math.max(0,L.u),true);return}
+    if(a.error||!a.getAttribute('src')){const t=L.at;L.at=null;loadPage(L.page,t?unitAt(t):Math.max(0,L.u),true,t||null);return}
     L.want=true;lmsg('');if(a.ended)a.currentTime=0;const q=a.play();if(q)q.catch(()=>{L.want=false;paintLp()})}
-  else{L.want=false;a.pause();save()}
+  else{L.want=false;L.lost=false;a.pause();save()}
   paintLp();
 }
 function pageTo(p){L.auto=p;L.autoT=Date.now();place(p,!document.hidden&&!vert());cur.page=p;sync()}
@@ -1866,20 +1868,32 @@ function tick(){
   $('lpseek').value=a.currentTime;$('lpc').textContent=mmss(a.currentTime);
   if(L.units.length)mark(unitAt(a.currentTime));
 }
+const lmsgClear=()=>{if(!$('lpmsg').classList.contains('hint'))lmsg('')};
+const NET='소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.';
+/* 끊기면 같은 자리에서 다시 받는다(세 번까지, 1초·4초·10초 뒤) */
+function again(){
+  const a=L.au,t=a.currentTime||L.jump||0,p=L.page,tok=L.tok,n=L.fail=(L.fail||0)+1;clearTimeout(L.wt);L.pre=null;
+  if(n>3){L.fail=0;L.want=false;$('lppp').classList.remove('wait');lmsg(NET);paintLp();L.at=t;L.lost=true;return}
+  $('lppp').classList.add('wait');L.wt=setTimeout(()=>{if(L.on&&tok===L.tok&&p===L.page)loadPage(p,Math.max(0,unitAt(t)),L.want,t)},[1000,4000,10000][n-1]);
+}
 function startListen(){
   if(!aBook(cur.book))return;
   if(!L.au){
-    const a=L.au=new Audio();a.preload='auto';try{a.preservesPitch=true}catch(e){}
-    a.addEventListener('timeupdate',tick);
-    a.addEventListener('ended',()=>{if(L.on)nextPage(true)});
-    a.addEventListener('waiting',()=>$('lppp').classList.add('wait'));
-    a.addEventListener('playing',()=>{$('lppp').classList.remove('wait');L.want=true;paintLp();posState();prefetch(L.page+1,voiceOf().id)});
-    a.addEventListener('pause',()=>{if(!a.ended&&L.on){L.want=false;paintLp();save()}});
-    a.addEventListener('error',()=>{if(!L.on||!a.src)return;$('lppp').classList.remove('wait');L.want=false;lmsg('소리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.');paintLp()});
+    L.pool=[0,1].map(()=>{
+      const a=new Audio();a.preload='auto';try{a.preservesPitch=true}catch(e){}
+      const on=(k,f)=>a.addEventListener(k,()=>{if(a===L.au&&L.on)f()});
+      on('timeupdate',()=>{tick();if(L.want&&a.currentTime>1&&(L.dur-a.currentTime)/a.playbackRate<120)prefetch(L.page+1,voiceOf().id)});
+      on('ended',()=>nextPage(true));
+      on('waiting',()=>{$('lppp').classList.add('wait');clearTimeout(L.wt);L.wt=setTimeout(()=>{if(L.on&&L.want&&a===L.au&&a.readyState<3)again()},15000)});
+      on('playing',()=>{clearTimeout(L.wt);$('lppp').classList.remove('wait');L.want=true;L.fail=0;lmsgClear();paintLp();posState()});
+      on('pause',()=>{if(!a.ended&&!a.error&&a.readyState>2){L.want=false;paintLp();save()}});
+      on('error',()=>{if(a.getAttribute('src'))again()});
+      return a});
+    const a=L.au=L.pool[0];
     if('mediaSession' in navigator){const h=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}};
       h('play',()=>setPlay(true));h('pause',()=>setPlay(false));h('nexttrack',()=>nextPage(true));
-      h('previoustrack',()=>{if(a.currentTime>4||L.page===0)seekTo(0);else{const p=L.page-1;pageTo(p);loadPage(p,0,true)}});
-      h('seekbackward',d=>seekTo(a.currentTime-(d.seekOffset||15)));h('seekforward',d=>seekTo(a.currentTime+(d.seekOffset||15)));h('seekto',d=>seekTo(d.seekTime))}
+      h('previoustrack',()=>{if(L.au.currentTime>4||L.page===0)seekTo(0);else{const p=L.page-1;pageTo(p);loadPage(p,0,true)}});
+      h('seekbackward',d=>seekTo(L.au.currentTime-(d.seekOffset||15)));h('seekforward',d=>seekTo(L.au.currentTime+(d.seekOffset||15)));h('seekto',d=>seekTo(d.seekTime))}
   }
   L.on=true;L.book=cur.book;L.touch=0;hideBar();
   const R=$('read');R.classList.add('listen');setPeek(false);$('tip').hidden=true;$('lp').hidden=false;
@@ -1893,9 +1907,9 @@ function startListen(){
   if((S.ltip||0)<3){S.ltip=(S.ltip||0)+1;save();lmsg('문장을 누르면 그 문장부터 들려줍니다.',true);setTimeout(()=>{if($('lpmsg').classList.contains('hint'))lmsg('')},6000)}
 }
 function stopListen(){
-  if(!L.on)return;L.on=false;L.tok++;L.want=false;if(L.au){L.au.pause();L.au.removeAttribute('src');L.au.load()}
+  if(!L.on)return;L.on=false;L.tok++;L.want=false;clearTimeout(L.wt);L.fail=0;L.at=null;for(const a of L.pool){a.pause();a.removeAttribute('src');a.load()}
   const e=L.units[L.u];if(e)e.classList.remove('now');L.u=-1;L.page=-1;L.t=[];
-  if(L.url&&L.url.startsWith('blob:'))URL.revokeObjectURL(L.url);if(L.pre&&L.pre.url&&L.pre.url!==L.url)URL.revokeObjectURL(L.pre.url);L.url=null;L.pre=null;
+  L.pre=null;
   $('read').classList.remove('listen');$('lp').hidden=true;$('lsheet').hidden=true;
   if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}
   paintMode();save();
@@ -1913,6 +1927,7 @@ function paintSheet(){
 $('lpseek').addEventListener('input',e=>{seekTo(+e.target.value)});
 for(const t of['touchmove','wheel'])pager.addEventListener(t,()=>{if(L.on)L.touch=Date.now()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!L.on)return;place(cur.page);const e=L.units[L.u];if(e)follow(e,true)});
+addEventListener('online',()=>{if(L.on&&L.lost){L.lost=false;setPlay(true)}}); // 지하철처럼 끊겼다가 이어지면 저절로 다시 튼다
 /* 듣는 동안 문장을 누르면 그 문장부터 */
 pager.addEventListener('click',e=>{
   if(!L.on||skipTap||!bar.hidden||!L.units.length)return;const s=e.target.closest('.s,h3.sub,h2,figure.fg');if(!s)return;const i=L.units.indexOf(s);if(i<0)return;
@@ -1921,8 +1936,8 @@ pager.addEventListener('click',e=>{
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-lm],[data-lp],[data-rate],[data-voice]');if(!el)return;
   if(el.dataset.lm){if(el.dataset.lm==='listen'){if(!L.on)startListen()}else if(L.on){stopListen();setPeek(false)}return}
-  if(el.dataset.rate){S.rate=+el.dataset.rate;save();const a=L.au;if(a){a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate}paintSheet();paintLp();posState();return}
-  if(el.dataset.voice){if(el.dataset.voice!==voiceOf().id){S.voice=el.dataset.voice;save();L.pre=null;loadPage(L.page,Math.max(0,L.u),true)}paintSheet();return}
+  if(el.dataset.rate){S.rate=+el.dataset.rate;save();for(const a of L.pool){a.defaultPlaybackRate=S.rate;a.playbackRate=S.rate}paintSheet();paintLp();posState();return}
+  if(el.dataset.voice){if(el.dataset.voice!==voiceOf().id){S.voice=el.dataset.voice;save();loadPage(L.page,Math.max(0,L.u),true)}paintSheet();return}
   const k=el.dataset.lp;
   if(k==='pp')setPlay(!L.want);else if(k==='back')stepUnit(-1);else if(k==='fwd')stepUnit(1);
   else if(k==='rate'||k==='voice'){paintSheet();$('lsheet').hidden=false}
@@ -1932,7 +1947,7 @@ document.addEventListener('click',e=>{
 renderHome();
 </script>
 <script>
-(function(){var BUILD="89a4d4154429";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="cd1705dd8221";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
