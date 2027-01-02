@@ -1,0 +1,13 @@
+name: probe
+on: { push: { branches: [audio] } }
+permissions: { contents: write }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          nproc; free -g | head -2; ffmpeg -version | head -1 || true; python3 --version
+          gh release view audio-test >/dev/null 2>&1 || gh release create audio-test --target audio --title "듣기 시험" --notes "텐북 듣기 소리 시험" --prerelease
+          gh release upload audio-test test.ogg --clobber
+        env: { GH_TOKEN: "${{ github.token }}" }
