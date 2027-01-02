@@ -16,7 +16,7 @@
 <meta name="claude:search" content="텐북은 책 한 권의 핵심을 10쪽으로 읽는 폰용 독서 요약 앱이다. 심리학, 화술, 세일즈, 주식, 철학, 문화, 처세, 업무, 사업, 성공 10개 장르에서 장르를 고르고 장르별 10권 가운데 한 권을 열어 손가락으로 좌우로 밀며 읽는다. 문장을 길게 누르면 형광펜이나 빨간 밑줄을 칠 수 있고, 11번째 쪽에 표지와 내가 그은 밑줄이 모인다. 밝은 회색 바탕에 흰 카드와 파란 강조색을 쓰며 읽던 자리와 완독 표시를 기억한다. 북 서머리, 책 핵심 정리 리더.">
 <style>
 /* 설계: 한 화면에서 장르 타일을 고르면 아래 책 목록이 바뀐다. 읽기는 전체 화면, 가로 스냅 스크롤 10쪽 + 마무리 1쪽. 문장 단위 길게 누르기로 밑줄. */
-:root{--bg:#F5F5F7;--surface:#FFFFFF;--ink:#1D1D1F;--muted:#6E6E73;--rule:#D2D2D7;--accent:#0071E3;--fill:#E8E8ED;--mark:#FFE45C;--red:#E0312F;--hero1:#ECE7FC;--hero2:#FDEBE1;--hero3:#FEF6D9;--tint:#FFFFFF;--deep:#1D1D1F;
+:root{--col:640px;--bg:#F5F5F7;--surface:#FFFFFF;--ink:#1D1D1F;--muted:#6E6E73;--rule:#D2D2D7;--accent:#0071E3;--fill:#E8E8ED;--mark:#FFE45C;--red:#E0312F;--hero1:#ECE7FC;--hero2:#FDEBE1;--hero3:#FEF6D9;--tint:#FFFFFF;--deep:#1D1D1F;
 --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--surface:#1C1C1E;--ink:#F5F5F7;--muted:#A1A1A6;--rule:#3A3A3C;--accent:#2997FF;--fill:#2C2C2E;--mark:#7A6400;--red:#FF6B66;--hero1:#2B2742;--hero2:#3B2C2B;--hero3:#383322;--tint:#1C1C1E;--deep:#F5F5F7;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#000000;--surface:#1C1C1E;--ink:#F5F5F7;--muted:#A1A1A6;--rule:#3A3A3C;--accent:#2997FF;--fill:#2C2C2E;--mark:#7A6400;--red:#FF6B66;--hero1:#2B2742;--hero2:#3B2C2B;--hero3:#383322;--tint:#1C1C1E;--deep:#F5F5F7;color-scheme:dark}
@@ -189,7 +189,7 @@ body.jbook .demo{text-align:justify;word-break:normal}
 .reader.bare{background:var(--surface)}
 .reader.bare .rtop,.reader.bare .segs,.reader.bare .rbot{display:none}
 .reader.bare .slide{padding:0}
-.reader.bare .slide .in{border-radius:0;max-width:640px;padding:calc(22px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
+.reader.bare .slide .in{border-radius:0;max-width:var(--col);padding:calc(22px + env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}
 .reader.bare .pager.v .slide{padding-bottom:0}
 .reader.bare.peek .rtop{display:grid;position:absolute;top:0;left:0;right:0;z-index:3;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
 .reader.bare.peek .rbot{display:grid;position:absolute;bottom:0;left:0;right:0;z-index:3;background:color-mix(in srgb,var(--surface) 92%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--rule)}
@@ -202,9 +202,10 @@ body.jbook .demo{text-align:justify;word-break:normal}
 </style>
 <!-- 밑줄 도구 막대 + 마무리 쪽 -->
 <style>
-.bar{position:fixed;z-index:20;display:flex;gap:4px;padding:6px;background:var(--surface);border:1px solid var(--rule);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
+.bar{position:fixed;z-index:20;display:flex;flex-wrap:wrap;max-width:min(calc(100vw - 20px),430px);gap:4px;padding:6px;background:var(--surface);border:1px solid var(--rule);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22)}
 .bar button{display:flex;align-items:center;gap:7px;border:0;background:none;padding:10px 12px;border-radius:11px;font-size:14px;font-weight:600;white-space:nowrap}
 .bar button:active{background:var(--fill)}
+#barp{flex:1 0 100%;justify-content:center;background:var(--accent);color:#fff}#barp[hidden]{display:none}
 .bar .sw{width:20px;height:20px;border-radius:6px;flex:none}
 .bar .sw.y{background:var(--mark);border:1px solid var(--rule)}
 .bar .sw.r{border-bottom:3.5px solid var(--red);border-radius:0;height:16px}
@@ -246,13 +247,20 @@ body.jbook .demo{text-align:justify;word-break:normal}
 .lmode svg{width:18px;height:18px;flex:none}
 .reader.listen .rbot,.reader.listen .rtip,.reader.bare.peek.listen .rbot{display:none}
 .reader.listen .slide .in>:last-child{margin-bottom:0}
-/* 듣는 동안에는 위쪽 단추를 한 줄로 늘 보여 준다(읽기로 돌아가는 길) */
+/* 듣는 동안: 위아래 막대가 글 위에 떠 있고, 화면을 한 번 누르면 둘 다 사라져 글만 남는다(.full) */
 .reader.listen .rmeta,.reader.listen .segs{display:none}
-.reader.listen .rtop,.reader.bare.listen .rtop,.reader.bare.peek.listen .rtop{display:grid;position:static;background:var(--surface);border-bottom:1px solid var(--rule)}
+.reader.listen{background:var(--surface)}
+.reader.listen .rtop,.reader.bare.listen .rtop,.reader.bare.peek.listen .rtop{display:grid;position:absolute;top:0;left:0;right:0;z-index:3;background:color-mix(in srgb,var(--surface) 95%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--rule)}
+.reader.listen .rtop,.reader.listen .lp{transition:transform .22s ease-out,opacity .22s,visibility .22s}
+.reader.listen.full .rtop{transform:translateY(-100%);opacity:0;visibility:hidden}
+.reader.listen.full .lp{transform:translateY(100%);opacity:0;visibility:hidden}
 .reader.listen .lmode{grid-column:auto;order:1;margin:0 auto;max-width:260px}.reader.listen .fs{order:2}
-.reader.bare.listen .slide .in{padding-top:22px;padding-bottom:40px}
-.lp{flex:none;position:relative;z-index:4;background:var(--surface);border-top:1px solid var(--rule);padding:8px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-.lp-in{max-width:600px;margin:0 auto}
+.reader.listen .slide{padding:0}
+.reader.listen .slide .in,.reader.bare.listen .slide .in{border-radius:0;max-width:var(--col);padding-top:calc(82px + env(safe-area-inset-top));padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+.reader.listen.full .slide .in,.reader.bare.listen.full .slide .in{padding-top:calc(22px + env(safe-area-inset-top));padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.reader.listen .pager.v .slide:not(:first-child) .in{padding-top:22px}.reader.listen .pager.v .slide:not(:last-child) .in{padding-bottom:40px}
+.lp{position:absolute;left:0;right:0;bottom:0;z-index:4;background:color-mix(in srgb,var(--surface) 95%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--rule);padding:8px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.lp-in{max-width:min(var(--col),720px);margin:0 auto}
 .lp-top{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .lp-top input{flex:1;min-width:0;height:28px;accent-color:var(--accent);margin:0}
 .lp-top span{min-width:2.9em}.lp-top span:last-child{text-align:right}
@@ -307,6 +315,7 @@ body.jbook .demo{text-align:justify;word-break:normal}
   </section>
   <p class="rtip" id="tip" hidden>글을 한 번 누르면 메뉴가 나옵니다</p>
   <div class="bar" id="bar" role="toolbar" aria-label="밑줄 도구" hidden>
+    <button data-hl="p" id="barp" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 5.300v13.400c0 .9 1 1.500 1.800 1l10.400-6.700c.7-.5.7-1.500 0-2L9.800 4.300C9 3.800 8 4.400 8 5.300z"/></svg>여기부터 듣기</button>
     <button data-hl="y"><i class="sw y"></i>형광펜</button>
     <button data-hl="r"><i class="sw r"></i>빨간 밑줄</button>
     <button data-hl="x" id="barx"><i class="sw x"></i>지우기</button>
@@ -359,6 +368,31 @@ body.jbook .demo{text-align:justify;word-break:normal}
   </div>
 </div>
 
+<!-- 태블릿: 폰과 같은 화면을 크게. 짧은 변이 740px 이상일 때만(접는 폰의 펼친 화면은 폰과 같다) -->
+<style>
+@media (min-width:740px) and (min-height:740px){
+:root{--col:820px}
+.wrap{max-width:820px}
+.hero h1{font-size:38px}#home .hero h1{font-size:clamp(28px,3.2dvh,38px)}#home .hero .sub{font-size:16px}
+#home .tile .nm{font-size:23px}#home .tile .ct{font-size:15px}#home .tile{padding:0 22px;gap:3px}
+#home .step,.step{font-size:25px}#home .foot,.foot{font-size:14px}
+.book{grid-template-columns:72px 1fr auto;gap:20px;padding:18px 24px}.book .cv{width:72px;height:105px}.book b{font-size:21px}.book .au{font-size:15px}.book .ol{font-size:17px}.tag{font-size:15px;padding:9px 18px}
+.rtop{padding-left:22px;padding-right:22px}.rtop .x{font-size:19px}.rmeta b{font-size:18px}.rmeta span{font-size:14px}.fs button{width:50px;height:42px;font-size:15px}.fs button+button{font-size:22px}
+.lmode{max-width:420px}.lmode button{min-height:46px;font-size:17px}.reader.listen .lmode{max-width:360px}
+.rbot{max-width:820px;width:100%;margin:0 auto}.reader.bare.peek .rbot{max-width:none;padding-left:max(20px,calc((100% - 780px)/2));padding-right:max(20px,calc((100% - 780px)/2))}.rbot button{font-size:18px;padding:17px 10px}
+.lp-top{font-size:14px}.lp-row .op{font-size:17px}.lp-row .op small{font-size:13px}.lp-row .pp{width:68px;height:68px}.lp-row .ic{width:64px}.lp-row .ic svg{width:32px;height:32px}
+.sheet{max-width:720px}.bar button{font-size:16px;padding:12px 15px}.rtip{font-size:16px}
+.reader.listen .slide .in,.reader.bare.listen .slide .in{padding-top:98px;padding-bottom:210px}
+.reader.bare .slide .in,.reader.bare.listen .slide .in{padding-left:max(44px,env(safe-area-inset-left));padding-right:max(44px,env(safe-area-inset-right))}
+}
+/* 태블릿을 눕혔을 때: 첫 화면은 다섯 칸 두 줄, 책 목록은 두 줄로 */
+@media (min-width:1000px) and (min-height:600px) and (orientation:landscape){
+:root{--col:860px}
+.wrap{max-width:1120px}
+#home .tiles{grid-template-columns:repeat(5,1fr)}#home .tile{align-content:end;padding:0 20px 20px}#home .tile .nm{font-size:22px}#home .tile .ct{font-size:14px}
+#books{display:grid;grid-template-columns:1fr 1fr}#books .book:nth-child(2){border-top:0}#books .book:nth-child(even){border-left:1px solid var(--rule)}
+}
+</style>
 <!-- 듣기 설정 창: 속도와 목소리 -->
 <div class="shade" id="lsheet" data-lp="close" hidden>
   <div class="sheet" role="dialog" aria-label="듣기 설정">
@@ -1538,6 +1572,8 @@ const catOf=id=>CATS.find(c=>c.id===id);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const pager=$('pager'),bar=$('bar');
 const HOLD=800;
+/* 태블릿에서는 같은 글자 크기 설정을 1.2배로 보여 준다 */
+const fpx=()=>Math.round(S.fs*(Math.min(innerWidth,innerHeight)>=740?1.2:1)*10)/10+'px';
 let cur={cat:null,book:null,page:0,n:0};
 let sel=catOf(S.cat)?S.cat:(S.last&&catOf(S.last.cat)?S.last.cat:CATS[0].id);
 
@@ -1636,7 +1672,7 @@ function openBook(cat,title){
   const R=$('read');R.style.setProperty('--lc',catOf(cat).color);
   $('rbook').textContent=title;
   $('segs').innerHTML=Array.from({length:cur.n},(_,k)=>`<button data-go="${k}" aria-label="${k<pages.length?(k+1)+'쪽으로':'마무리 쪽으로'}"><i></i></button>`).join('');
-  pager.style.fontSize=S.fs+'px';
+  pager.style.fontSize=fpx();
   pager.innerHTML=pages.map(([h,t],k)=>`<section class="slide" data-pg="${k}" aria-label="${k+1}쪽"><div class="in"><p class="pn">${k+1} / ${pages.length}</p><h2>${esc(h)}</h2>${paras(t).map(x=>{const fg=figOf(x);if(fg)return fg;const kd=kindOf(x),body=bodyOf(x);
     if(kd==='sub')return `<h3 class="sub">${esc(body)}</h3>`;
     return `<p class="t${kd?' '+kd:''}">${sents(body).map((s,i,arr)=>{const key=sid(s),v=hl[key];return `<span class="s${v?' '+v.c:''}" data-k="${key}">${nbTail(s)}</span>`}).join('')}</p>`}).join('')}${k===0?'<p class="tip">문장을 1초쯤 길게 누르면 형광펜이나 빨간 밑줄을 칠 수 있습니다.</p>':''}</div></section>`).join('')+`<section class="slide" id="fin" aria-label="마무리 쪽"></section>`;
@@ -1659,7 +1695,7 @@ function sync(){
 
 function place(i,smooth){
   const o={behavior:smooth&&!calm?'smooth':'auto'};
-  if(vert())o.top=i?pager.children[i].offsetTop:0;else o.left=i*pager.clientWidth;
+  if(vert())o.top=i?Math.max(0,pager.children[i].offsetTop-insT()+(insT()?16:0)):0;else o.left=i*pager.clientWidth;
   pager.scrollTo(o);
 }
 function curIndex(){
@@ -1702,7 +1738,7 @@ let lp=null,sx=0,sy=0,pick=null;
 function hideBar(){bar.hidden=true;if(pick){pick.classList.remove('pick');pick=null}}
 function openBar(s){
   hideBar();pick=s;s.classList.add('pick');
-  $('barx').hidden=!marks(cur.book)[s.dataset.k];
+  $('barx').hidden=!marks(cur.book)[s.dataset.k];$('barp').hidden=!aBook(cur.book);
   bar.hidden=false;
   const r=s.getClientRects()[0]||s.getBoundingClientRect(),bw=bar.offsetWidth,bh=bar.offsetHeight,vw=innerWidth;
   let top=r.top-bh-10;if(top<70)top=Math.min(r.bottom+10,innerHeight-bh-90);
@@ -1711,7 +1747,7 @@ function openBar(s){
   try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
 }
 function applyMark(kind){
-  if(!pick)return;const m=marks(cur.book),k=pick.dataset.k;
+  if(!pick)return;if(kind==='p'){const s=pick;hideBar();listenFrom(s);return}const m=marks(cur.book),k=pick.dataset.k;
   const same=[...pager.querySelectorAll('.slide:not(#fin) .s')].filter(e=>e.dataset.k===k);
   for(const e of same)e.classList.remove('y','r');
   if(kind==='x')delete m[k];else{m[k]={c:kind,t:pick.textContent.trim(),p:+pick.closest('.slide').dataset.pg};for(const e of same)e.classList.add(kind)}
@@ -1733,11 +1769,11 @@ pager.addEventListener('scroll',()=>{
   const i=Math.max(0,Math.min(cur.n-1,curIndex()));
   if(i!==cur.page&&!(L.on&&L.auto!=null&&i!==L.auto&&Date.now()-L.autoT<900)){cur.page=i;if(!vert())hideBar();sync();onTurn(i)}
 },{passive:true});
-addEventListener('resize',()=>{if(!$('read').hidden&&!vert()){hideBar();place(cur.page)}});
+addEventListener('resize',()=>{if(!$('read').hidden){pager.style.fontSize=fpx();if(!vert()){hideBar();place(cur.page)}if(L.on&&L.units[L.u])follow(L.units[L.u],true)}});
 
 /* 설정 */
 function paintSet(){
-  $('fsRange').value=S.fs;$('demo').style.fontSize=S.fs+'px';
+  $('fsRange').value=S.fs;$('demo').style.fontSize=fpx();
   for(const b of document.querySelectorAll('[data-dir]'))b.setAttribute('aria-pressed',b.dataset.dir===S.dir);
   for(const b of document.querySelectorAll('[data-chrome]'))b.setAttribute('aria-pressed',b.dataset.chrome===S.chrome);
   for(const b of document.querySelectorAll('[data-just]'))b.setAttribute('aria-pressed',b.dataset.just===S.just);
@@ -1745,7 +1781,7 @@ function paintSet(){
   $('chromenote').textContent=S.chrome==='hide'?'글이 화면을 꽉 채웁니다. 글을 한 번 누르면 목록·글자 크기·이전·다음 버튼이 잠깐 나타납니다.':'책 제목과 이전·다음 버튼이 늘 보입니다.';
   $('dirnote').textContent=vert()?'열 쪽과 마무리 쪽이 한 줄로 이어져 아래로 내려가며 읽습니다.':'한 쪽씩 옆으로 밀어 넘깁니다.';
 }
-$('fsRange').addEventListener('input',e=>{S.fs=+e.target.value;save();paintSet();pager.style.fontSize=S.fs+'px'});
+$('fsRange').addEventListener('input',e=>{S.fs=+e.target.value;save();paintSet();pager.style.fontSize=fpx()});
 
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-hl],[data-dir],[data-chrome],[data-just],[data-act],[data-go],[data-book],[data-cat]');if(!el)return;
@@ -1760,7 +1796,7 @@ document.addEventListener('click',e=>{
   else if(a==='home')closeShelf();
   else if(a==='prev'){step(-1);if($('read').classList.contains('peek'))setPeek(true)}
   else if(a==='next'){step(1);if($('read').classList.contains('peek'))setPeek(true)}
-  else if(a==='fs-'||a==='fs+'){S.fs=Math.max(15,Math.min(26,S.fs+(a==='fs+'?1:-1)));save();pager.style.fontSize=S.fs+'px'}
+  else if(a==='fs-'||a==='fs+'){S.fs=Math.max(15,Math.min(26,S.fs+(a==='fs+'?1:-1)));save();pager.style.fontSize=fpx()}
   else if(el.dataset.go!==undefined)goTo(+el.dataset.go);
   else if(el.dataset.book)openBook(el.dataset.cat,el.dataset.book);
   else if(el.dataset.cat){
@@ -1805,10 +1841,26 @@ function mark(i,scroll){
   L.u=i;const e=L.units[i];if(!e)return;e.classList.add('now');S.lp={b:L.book,p:L.page,u:i};
   if(scroll!==false)follow(e);
 }
+/* 떠 있는 위아래 막대가 가리는 높이 */
+const bars=()=>L.on&&!$('read').classList.contains('full');
+const insT=()=>bars()?document.querySelector('.rtop').offsetHeight:0,insB=()=>bars()?$('lp').offsetHeight:0;
 function follow(e,force){
   if(document.hidden||(!force&&Date.now()-L.touch<5000))return;
-  const box=vert()?pager:e.closest('.slide'),r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),top=r.top-b.top,h=b.height;
-  if(force||top<h*.1||r.bottom-b.top>h*.72)box.scrollBy({top:top-h*.28,behavior:calm?'auto':'smooth'});
+  const box=vert()?pager:e.closest('.slide'),r=e.getBoundingClientRect(),b=box.getBoundingClientRect(),a=insT(),h=b.height-a-insB(),top=r.top-b.top-a;
+  if(force||top<h*.06||r.bottom-b.top-a>h*.8)box.scrollBy({top:top-h*.25,behavior:calm?'auto':'smooth'});
+}
+/* 막대가 나타나고 사라지거나 듣기를 켜고 끌 때 읽던 줄이 제자리에 있게 한다 */
+function steady(fn){
+  const sl=pager.children[cur.page],box=vert()?pager:sl,y=box.getBoundingClientRect().top+Math.max(90,insT()+8);
+  const e=[...sl.querySelectorAll('h2,h3.sub,p.t .s,figure.fg')].find(x=>x.getBoundingClientRect().bottom>y),t=e&&e.getBoundingClientRect().top,at0=box.scrollTop<4;
+  fn();if(!at0&&e)box.scrollTop+=e.getBoundingClientRect().top-t;
+}
+function setFull(on){const R=$('read');if(R.classList.contains('full')!==on)steady(()=>R.classList.toggle('full',on))}
+function listenFrom(s){
+  const p=+s.closest('.slide').dataset.pg,i=unitsOf(pager.children[p]).indexOf(s);if(i<0)return;
+  if(!L.on){startListen(i);return}
+  if(p!==L.page||!L.units.length){loadPage(p,i,true);return}
+  seekTo(L.t[i]+.01);if(!L.want)setPlay(true);
 }
 function unitAt(t){let i=0;for(let k=0;k<L.t.length;k++)if(L.t[k]<=t+.05)i=k;else break;return i}
 async function metaOf(v){const k=L.book+'/'+v;if(!L.meta.has(k)){const r=await fetch(aUrl(v+'.json'));if(!r.ok)throw 0;L.meta.set(k,await r.json())}return L.meta.get(k)}
@@ -1873,10 +1925,10 @@ const NET='소리를 불러오지 못했습니다. 인터넷 연결을 확인해
 /* 끊기면 같은 자리에서 다시 받는다(세 번까지, 1초·4초·10초 뒤) */
 function again(){
   const a=L.au,t=a.currentTime||L.jump||0,p=L.page,tok=L.tok,n=L.fail=(L.fail||0)+1;clearTimeout(L.wt);L.pre=null;
-  if(n>3){L.fail=0;L.want=false;$('lppp').classList.remove('wait');lmsg(NET);paintLp();L.at=t;L.lost=true;return}
+  if(n>3){L.fail=0;L.want=false;$('lppp').classList.remove('wait');lmsg(NET);setFull(false);paintLp();L.at=t;L.lost=true;return}
   $('lppp').classList.add('wait');L.wt=setTimeout(()=>{if(L.on&&tok===L.tok&&p===L.page)loadPage(p,Math.max(0,unitAt(t)),L.want,t)},[1000,4000,10000][n-1]);
 }
-function startListen(){
+function startListen(from){
   if(!aBook(cur.book))return;
   if(!L.au){
     L.pool=[0,1].map(()=>{
@@ -1896,21 +1948,23 @@ function startListen(){
       h('seekbackward',d=>seekTo(L.au.currentTime-(d.seekOffset||15)));h('seekforward',d=>seekTo(L.au.currentTime+(d.seekOffset||15)));h('seekto',d=>seekTo(d.seekTime))}
   }
   L.on=true;L.book=cur.book;L.touch=0;hideBar();
-  const R=$('read');R.classList.add('listen');setPeek(false);$('tip').hidden=true;$('lp').hidden=false;
-  let p=cur.page;if(p>=cur.n-1){p=0;pageTo(0)}else if(!vert())place(p);
-  /* 시작할 자리: 화면에 보이는 첫 문장. 쪽 맨 위라면 지난번 듣던 문장 */
+  let p=cur.page;if(p>=cur.n-1){p=0;pageTo(0)}
+  /* 시작할 자리: 길게 눌러 고른 문장, 아니면 화면에 보이는 첫 문장. 쪽 맨 위라면 지난번 듣던 문장 */
   const sl=pager.children[p],us=unitsOf(sl),box=(vert()?pager:sl).getBoundingClientRect();let at=0;
   const scrolled=vert()?sl.getBoundingClientRect().top<box.top-40:sl.scrollTop>40;
-  if(scrolled){const i=us.findIndex(e=>e.getBoundingClientRect().top>=box.top+4);at=i<0?0:i}
+  if(from!=null)at=from;
+  else if(scrolled){const i=us.findIndex(e=>e.getBoundingClientRect().top>=box.top+4);at=i<0?0:i}
   else if(S.lp&&S.lp.b===L.book&&S.lp.p===p&&S.lp.u<us.length-1)at=S.lp.u;
+  const R=$('read');setPeek(false);$('tip').hidden=true;
+  steady(()=>{R.classList.remove('full');R.classList.add('listen');$('lp').hidden=false});if(!vert())place(p);
   paintMode();loadPage(p,at,true);
-  if((S.ltip||0)<3){S.ltip=(S.ltip||0)+1;save();lmsg('문장을 누르면 그 문장부터 들려줍니다.',true);setTimeout(()=>{if($('lpmsg').classList.contains('hint'))lmsg('')},6000)}
+  if((S.ltip2||0)<3){S.ltip2=(S.ltip2||0)+1;save();lmsg('화면을 누르면 글만 보입니다. 문장을 길게 누르면 거기부터 들려줍니다.',true);setTimeout(()=>{if($('lpmsg').classList.contains('hint'))lmsg('')},8000)}
 }
 function stopListen(){
   if(!L.on)return;L.on=false;L.tok++;L.want=false;clearTimeout(L.wt);L.fail=0;L.at=null;for(const a of L.pool){a.pause();a.removeAttribute('src');a.load()}
   const e=L.units[L.u];if(e)e.classList.remove('now');L.u=-1;L.page=-1;L.t=[];
   L.pre=null;
-  $('read').classList.remove('listen');$('lp').hidden=true;$('lsheet').hidden=true;
+  steady(()=>{$('read').classList.remove('listen','full');$('lp').hidden=true});$('lsheet').hidden=true;
   if('mediaSession' in navigator){navigator.mediaSession.metadata=null;navigator.mediaSession.playbackState='none'}
   paintMode();save();
 }
@@ -1928,10 +1982,10 @@ $('lpseek').addEventListener('input',e=>{seekTo(+e.target.value)});
 for(const t of['touchmove','wheel'])pager.addEventListener(t,()=>{if(L.on)L.touch=Date.now()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!L.on)return;place(cur.page);const e=L.units[L.u];if(e)follow(e,true)});
 addEventListener('online',()=>{if(L.on&&L.lost){L.lost=false;setPlay(true)}}); // 지하철처럼 끊겼다가 이어지면 저절로 다시 튼다
-/* 듣는 동안 문장을 누르면 그 문장부터 */
+/* 듣는 동안 화면을 한 번 누르면 위아래 막대가 사라져 글만 남고, 다시 누르면 나온다 */
 pager.addEventListener('click',e=>{
-  if(!L.on||skipTap||!bar.hidden||!L.units.length)return;const s=e.target.closest('.s,h3.sub,h2,figure.fg');if(!s)return;const i=L.units.indexOf(s);if(i<0)return;
-  e.stopImmediatePropagation();seekTo(L.t[i]+.01);if(!L.want)setPlay(true);
+  if(!L.on)return;e.stopImmediatePropagation();if(skipTap||!bar.hidden||e.target.closest('a,button,summary,details,input,label'))return;
+  setFull(!$('read').classList.contains('full'));
 },true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-lm],[data-lp],[data-rate],[data-voice]');if(!el)return;
@@ -1947,7 +2001,7 @@ document.addEventListener('click',e=>{
 renderHome();
 </script>
 <script>
-(function(){var BUILD="cd1705dd8221";if(!("serviceWorker" in navigator))return;
+(function(){var BUILD="8ed1039131ac";if(!("serviceWorker" in navigator))return;
 navigator.serviceWorker.register("sw.js").catch(function(){});
 // 새 버전 확인: 작은 version.json만 받아 보고, 다르면 새 파일을 저장한 뒤 한 번 새로 고친다.
 fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
