@@ -1,0 +1,42 @@
+name: 듣기 소리 만들기
+on: { push: { branches: [audio] } }
+permissions: { contents: write }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { ids: "${{ steps.p.outputs.ids }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for c in psy talk sales stock phil cult life work biz win; do gh release view audio-$c >/dev/null 2>&1 || gh release create audio-$c --target audio --title "듣기 소리 $c" --notes "텐북 앱의 듣기 소리입니다. AI 목소리(Supertonic 3, Supertone Inc.)로 만들었습니다." --prerelease; done
+          ids=$(for b in $(cat only.txt); do h=$(cat books/$b.json norm.py make.py | sha1sum | cut -c1-10); o=$(gh release download audio-${b%??} -p ${b}_done.txt -O - 2>/dev/null || true); [ "$o" = "$h" ] || echo $b; done | jq -Rnc '[inputs]')
+          echo "ids=$ids" >> $GITHUB_OUTPUT; echo "$ids"
+  make:
+    needs: plan
+    if: needs.plan.outputs.ids != '[]'
+    strategy: { fail-fast: false, matrix: { id: "${{ fromJSON(needs.plan.outputs.ids) }}" } }
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: c
+        uses: actions/cache@v4
+        with: { path: model, key: supertonic3-zipko-1 }
+      - if: steps.c.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p model; cd model; B=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          curl -fsSL --retry 5 $B/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj
+          curl -fsSL --retry 5 $B/asr-models/sherpa-onnx-zipformer-korean-2024-06-24.tar.bz2 | tar xj
+          rm -f */encoder-epoch-99-avg-1.onnx
+      - run: |
+          command -v ffmpeg || (sudo apt-get update -q && sudo apt-get install -yq ffmpeg)
+          pip install -q sherpa-onnx==2.0.4 numpy
+          python make.py ${{ matrix.id }} 2>err.txt || (grep -v "resampler\|_rate" err.txt | tail -40; exit 1)
+          b=${{ matrix.id }}; cat books/$b.json norm.py make.py | sha1sum | cut -c1-10 > out/${b}_done.txt
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          b=${{ matrix.id }}; for i in 1 2 3; do gh release upload audio-${b%??} out/${b}_*.ogg out/${b}_*.json --clobber && gh release upload audio-${b%??} out/${b}_done.txt --clobber && exit 0; sleep 20; done; exit 1
